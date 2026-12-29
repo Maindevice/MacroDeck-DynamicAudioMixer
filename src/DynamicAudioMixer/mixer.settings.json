@@ -1,0 +1,6 @@
+{
+  "ChannelsPerPage": 4,
+  "PollMilliseconds": 350,
+  "HoldSeconds": 30,
+  "ExcludedProcesses": []
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schemas.macro-deck.app/plugin-manifest-v1.schema.json",
+  "manifestVersion": 1,
+  "id": "com.maindevice.dynamic-audio-mixer",
+  "name": "Dynamic Audio Mixer",
+  "version": "1.0.0",
+  "description": "Control application volume and mute on the current Windows output.",
+  "icon": "Assets/icon.svg",
+  "entrypoints": {
+    "win-x64": {
+      "executable": "runtimes/win-x64/DynamicAudioMixer.dll",
+      "runtime": {
+        "kind": "FrameworkDependent",
+        "dotnetVersion": "10.0"
+      }
+    }
+  },
+  "publisher": {
+    "name": "Maindevice"
+  },
+  "license": "MIT",
+  "compatibility": {
+    "macroDeck": ">=3.1.2"
+  }
+}

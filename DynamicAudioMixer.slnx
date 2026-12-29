@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/DynamicAudioMixer/DynamicAudioMixer.csproj" />
+  <Project Path="tests/DynamicAudioMixer.Tests/DynamicAudioMixer.Tests.csproj" />
+</Solution>
