@@ -1,0 +1,37 @@
+Dynamic Audio Mixer 1.0.0 — third-party notices (Windows x64)
+
+The plugin's own MIT license accompanies DynamicAudioMixer.dll.
+The following notices apply to the libraries shipped with this build.
+
+Macro Deck 3.1.2
+  MacroDeck.Localization, MacroDeck.Plugin.Hosting, MacroDeck.Plugin.Protocol,
+  MacroDeck.Plugin.Serilog, MacroDeck.Sdk, MacroDeck.Ui, MacroDeck.Ui.Model
+  Copyright (c) Macro Deck
+  https://github.com/Macro-Deck-App/Macro-Deck
+  Apache-2.0.txt
+
+Serilog 4.4.0
+  Copyright © Serilog Contributors
+  https://github.com/serilog/serilog
+  Apache-2.0.txt
+
+Serilog.Extensions.Hosting 10.0.0 and Serilog.Extensions.Logging 10.0.0
+  Microsoft, Serilog Contributors
+  https://github.com/serilog/serilog-extensions-hosting
+  https://github.com/serilog/serilog-extensions-logging
+  Apache-2.0.txt
+
+NAudio.Core and NAudio.Wasapi 2.2.1
+  © Mark Heath 2023
+  https://github.com/naudio/NAudio
+  NAudio-MIT.txt
+
+System.Drawing.Common and Microsoft.Win32.SystemEvents 10.0.16
+  System.Drawing.Common also supplies System.Private.Windows.Core.dll
+  and System.Private.Windows.GdiPlus.dll.
+  © Microsoft Corporation. All rights reserved.
+  Copyright (c) .NET Foundation and Contributors
+  https://github.com/dotnet/dotnet
+  dotnet-MIT.txt
+  System.Drawing.Common-NOTICES.txt
+  Microsoft.Win32.SystemEvents-NOTICES.txt

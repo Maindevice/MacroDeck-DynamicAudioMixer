@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "include": ["licenses"],
   "targets": {
     "win-x64": {
       "executable": "dotnet",
@@ -13,6 +14,8 @@
         "--self-contained",
         "false",
         "-p:UseAppHost=false",
+        "-p:DebugType=None",
+        "-p:DebugSymbols=false",
         "-o",
         "bin/publish/win-x64"
       ],

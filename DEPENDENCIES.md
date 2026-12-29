@@ -14,8 +14,11 @@ The build tool and analyzers are development dependencies.
 | Serilog.Extensions.Hosting, Serilog.Extensions.Logging | 10.0.0 | Apache-2.0 |
 
 The local CLI is MacroDeck.Plugin.Cli 3.1.2. It is restored separately.
-Before distributing binaries, check the published files against this list and include the
-applicable license texts, copyright notices and third-party notices with the package.
-This inventory is for source review only.
+
+The Windows package includes [third-party notices](src/DynamicAudioMixer/licenses/THIRD-PARTY-NOTICES.txt)
+and license texts in its top-level `licenses/` directory. The project's own MIT license
+sits next to the plugin DLL. System.Drawing.Common also supplies System.Private.Windows.Core.dll
+and System.Private.Windows.GdiPlus.dll. When updating dependencies, check the published
+DLLs and refresh the notices for the versions being distributed.
 
 [MIT](https://opensource.org/license/mit) · [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
