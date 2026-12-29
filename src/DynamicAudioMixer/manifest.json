@@ -6,6 +6,12 @@
   "version": "1.0.0",
   "description": "Control application volume and mute on the current Windows output.",
   "icon": "Assets/icon.svg",
+  "repository": "https://github.com/Maindevice/MacroDeck-DynamicAudioMixer",
+  "ai": {
+    "interaction": false,
+    "generatedContent": false,
+    "generatedAssets": true
+  },
   "entrypoints": {
     "win-x64": {
       "executable": "runtimes/win-x64/DynamicAudioMixer.dll",
