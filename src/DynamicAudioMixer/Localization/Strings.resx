@@ -15,78 +15,93 @@
     <value>Dynamic Audio Mixer</value>
   </data>
   <data name="Mixer.Description">
-    <value>Громкость приложений и отключение звука</value>
+    <value>Adjust volume and mute individual apps.</value>
   </data>
   <data name="Filter.Title">
-    <value>Настройки микшера</value>
+    <value>Mixer settings</value>
   </data>
   <data name="Filter.Mode">
-    <value>Фильтр приложений</value>
+    <value>App filter</value>
   </data>
   <data name="Filter.Help">
-    <value>Числа в пустых полях показывают текущие значения. Изменять их необязательно. Фильтр действует на всех выходах.</value>
+    <value>Empty fields show the current values. Leave them blank to keep those values. The filter applies to all audio outputs.</value>
   </data>
   <data name="Filter.Deny">
-    <value>Чёрный список · скрыть отмеченные</value>
+    <value>Blocklist · hide selected apps</value>
   </data>
   <data name="Filter.Allow">
-    <value>Белый список · показать только отмеченные</value>
+    <value>Allowlist · show only selected apps</value>
   </data>
   <data name="Filter.Off">
-    <value>Показывать все · сохранить оба списка</value>
+    <value>Show all apps · keep both lists</value>
   </data>
   <data name="Filter.DenyTitle">
-    <value>Отметь приложения, которые нужно скрыть</value>
+    <value>Select apps to hide</value>
   </data>
   <data name="Filter.AllowTitle">
-    <value>Отметь приложения, которые нужно показывать</value>
+    <value>Select apps to show</value>
   </data>
   <data name="Filter.DenyHint">
-    <value>Отмеченные приложения скроются на всех выходах. Здесь видны аудиосессии текущего выхода и имена из обоих списков. Сними отметку, чтобы вернуть приложение.</value>
+    <value>Selected apps are hidden on all outputs. This list includes apps on the current output and saved entries from both lists. Clear a checkbox to show an app again.</value>
   </data>
   <data name="Filter.AllowHint">
-    <value>В микшере останутся только отмеченные приложения. Здесь видны аудиосессии текущего выхода и имена из обоих списков. Выбери хотя бы одно приложение.</value>
+    <value>Only selected apps will appear in the mixer. This list includes apps on the current output and saved entries from both lists. Select at least one app.</value>
   </data>
   <data name="Filter.Add">
-    <value>Добавить по имени процесса через точку с запятой</value>
+    <value>Add process names separated by semicolons</value>
   </data>
   <data name="Filter.BadMode">
-    <value>Выбери режим фильтра.</value>
+    <value>Select a filter mode.</value>
   </data>
   <data name="Filter.BadValue">
-    <value>Не удалось прочитать отметку. Открой настройки заново.</value>
+    <value>Could not read the selection. Reopen mixer settings.</value>
   </data>
   <data name="Filter.BadName">
-    <value>Введи имена процессов без путей и масок. Можно с расширением .exe.</value>
+    <value>Enter process names without paths or wildcards. The .exe extension is optional.</value>
   </data>
   <data name="Filter.EmptyAllow">
-    <value>Пустой белый список скроет все каналы. Отметь хотя бы одно приложение или введи его имя.</value>
+    <value>An empty allowlist would hide every channel. Select an app or enter a process name.</value>
   </data>
   <data name="Filter.Channels">
-    <value>Каналов на странице (1–12)</value>
+    <value>Channels per page (1–12)</value>
   </data>
   <data name="Filter.Hold">
-    <value>Сколько секунд оставлять канал после паузы (0–3600)</value>
+    <value>Keep paused channels visible for this many seconds (0–3600)</value>
   </data>
   <data name="Filter.Poll">
-    <value>Интервал обновления в миллисекундах (100–10000)</value>
+    <value>Refresh interval in milliseconds (100–10000)</value>
   </data>
   <data name="Filter.Live">
-    <value>Менять громкость во время перетаскивания</value>
+    <value>Adjust volume while dragging</value>
   </data>
   <data name="Filter.Names">
-    <value>Показывать названия приложений</value>
+    <value>Show app names</value>
   </data>
   <data name="Filter.Drag">
-    <value>При перетаскивании показывать процент вместо названия приложения</value>
+    <value>Show the volume percentage in place of the app name while dragging</value>
   </data>
   <data name="Filter.InvalidChannels">
-    <value>Укажи целое число каналов от 1 до 12.</value>
+    <value>Enter a whole number from 1 to 12.</value>
   </data>
   <data name="Filter.InvalidHold">
-    <value>Укажи время в секундах от 0 до 3600.</value>
+    <value>Enter a whole number of seconds from 0 to 3600.</value>
   </data>
   <data name="Filter.InvalidPoll">
-    <value>Укажи интервал от 100 до 10000 мс.</value>
+    <value>Enter a refresh interval from 100 to 10000 ms.</value>
+  </data>
+  <data name="Panel.Held">
+    <value>{app} · paused</value>
+  </data>
+  <data name="Panel.On">
+    <value>ON</value>
+  </data>
+  <data name="Panel.Muted">
+    <value>MUTE</value>
+  </data>
+  <data name="Panel.Mixed">
+    <value>MIX</value>
+  </data>
+  <data name="Panel.LevelAndStatus">
+    <value>{level}{separator}{status}</value>
   </data>
 </root>

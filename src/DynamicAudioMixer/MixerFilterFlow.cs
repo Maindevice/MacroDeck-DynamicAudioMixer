@@ -32,7 +32,7 @@ internal sealed class FilterSource
     {
         while (true)
         {
-            var source = current ?? throw new InvalidOperationException("Микшер ещё не инициализирован.");
+            var source = current ?? throw new InvalidOperationException("The mixer has not been initialized.");
             var value = await source.Value.WaitAsync(ct).ConfigureAwait(false);
             if (ReferenceEquals(source, current)) return value;
         }

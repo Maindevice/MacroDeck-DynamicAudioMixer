@@ -46,7 +46,7 @@ internal sealed record MixerRules(string Mode, string[] Blocked, string[] Allowe
             Off => this with { Mode = Off },
             Deny => this with { Mode = Deny, Blocked = clean },
             Allow when clean.Length > 0 => this with { Mode = Allow, Allowed = clean },
-            _ => throw new InvalidDataException("Проверь режим и белый список.")
+            _ => throw new InvalidDataException("Invalid filter mode or empty allowlist.")
         };
     }
 
@@ -61,7 +61,7 @@ internal sealed record MixerRules(string Mode, string[] Blocked, string[] Allowe
             saved.Blocked.Any(string.IsNullOrWhiteSpace) || saved.Allowed.Any(string.IsNullOrWhiteSpace) ||
             (saved.Mode == Allow && saved.Allowed.Length == 0) ||
             saved.Preferences is { Channels: < 1 or > 12 } or { Hold: < 0 or > 3600 } or { Poll: < 100 or > 10000 })
-            throw new InvalidDataException("Повреждены настройки фильтра приложений.");
+            throw new InvalidDataException("Invalid saved app filter settings.");
         return saved;
     }
 }

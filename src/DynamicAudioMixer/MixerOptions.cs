@@ -31,6 +31,9 @@ internal sealed record MixerTheme
     public required bool ShowLevelOnDrag { get; init; }
     public required double LevelSize { get; init; }
     public required double InitialSize { get; init; }
+    public bool UseStatusIcons { get; init; } = true;
+    public double StatusIconSize { get; init; } = 0.06;
+    public double StatusIconGap { get; init; } = 0.012;
     public required double StatusSize { get; init; }
     public required bool LevelInStatus { get; init; }
     public required string StatusSeparator { get; init; }
@@ -54,8 +57,6 @@ internal sealed record MixerTheme
     public required string EmptyLabel { get; init; }
     public required string LevelSuffix { get; init; }
     public required string HeldSuffix { get; init; }
-    public required string CancelledLabel { get; init; }
-    public required string FailedLabel { get; init; }
     public required string Previous { get; init; }
     public required string Next { get; init; }
 }
@@ -78,6 +79,7 @@ internal static class MixerOptions
     private static readonly string[] OldThemeFields =
     [
         "HeaderSize", "Padding", "PageButtonWidth", "HeaderHeight", "ShowHeader",
+        "CancelledLabel", "FailedLabel",
         "ReadLabel", "NoSound", "Offline", "Starting", "Separator"
     ];
 

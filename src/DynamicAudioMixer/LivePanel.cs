@@ -54,7 +54,12 @@ public sealed partial class PluginIntegration : IFolderViewProvider, IUiProvider
             throw new PlatformNotSupportedException();
         var saved = await filters.ReadAsync(cancellationToken).ConfigureAwait(false);
         var folderKey = MixerFolderKey(surface);
-        return new LiveSession(surface, () => liveUpload, filters,
+        var theme = MixerOptions.Theme();
+        var speakers = theme.ShowStatus && theme.UseStatusIcons && theme.StatusIconSize > 0
+            ? await SpeakerIcons.LoadAsync(liveUpload, logger, cancellationToken).ConfigureAwait(false)
+            : null;
+        cancellationToken.ThrowIfCancellationRequested();
+        return new LiveSession(surface, () => liveUpload, filters, theme, speakers,
             () => mixerPositions?.Status(folderKey) ?? MixerVisibility.Unknown, logger,
             saved.Preferences ?? MixerPreferences.DefaultValues());
     }
@@ -63,7 +68,8 @@ public sealed partial class PluginIntegration : IFolderViewProvider, IUiProvider
 [SupportedOSPlatform("windows6.1")]
 internal sealed class LiveSession : IUiSession
 {
-    private readonly MixerTheme theme = MixerOptions.Theme();
+    private readonly MixerTheme theme;
+    private readonly SpeakerIcons? speakers;
     private readonly MixerSettings settings = MixerOptions.Settings();
     private readonly UiState<Page?> page = new(null);
     private readonly CancellationTokenSource stop = new();
@@ -74,7 +80,8 @@ internal sealed class LiveSession : IUiSession
     private readonly ILogger logger;
     private readonly Func<MixerVisibility> positionStatus;
     private bool paused;
-    public LiveSession(UiSurface surface, Func<IconUpload?> upload, FilterSource filters, Func<MixerVisibility> checkPosition,
+    public LiveSession(UiSurface surface, Func<IconUpload?> upload, FilterSource filters,
+        MixerTheme theme, SpeakerIcons? speakers, Func<MixerVisibility> checkPosition,
         ILogger logger, MixerPreferences prefs)
     {
         this.logger = logger;
@@ -83,7 +90,8 @@ internal sealed class LiveSession : IUiSession
         {
             ChannelsPerPage = prefs.Channels, HoldSeconds = prefs.Hold, PollMilliseconds = prefs.Poll
         };
-        theme = theme with { ShowName = prefs.Names, ShowLevelOnDrag = prefs.Drag };
+        this.speakers = speakers;
+        this.theme = theme with { ShowName = prefs.Names, ShowLevelOnDrag = prefs.Drag };
         liveVolume = prefs.Live;
         feed = new LiveFeed(settings, upload, filters, logger);
         controls = Enumerable.Range(0, settings.ChannelsPerPage).Select(_ => new Control()).ToArray();
@@ -101,7 +109,7 @@ internal sealed class LiveSession : IUiSession
     public IReadOnlyList<UiPatch> DrainPatches() => view.DrainPatches();
     private readonly Lock gate = new();
     private readonly SemaphoreSlim wake = new(0, 1);
-    private readonly UiState<string> notice = new("");
+    private readonly UiState<bool> notice = new(false);
     private readonly Control[] controls;
     // A null preview level follows the new endpoint's measured percentage until release.
     private readonly record struct SliderPreview(int? Percent, bool Dragging);
@@ -126,17 +134,17 @@ internal sealed class LiveSession : IUiSession
         }
     }
 
-    private void Notify(string message)
+    private void Notify()
     {
         noticeUntil = Environment.TickCount64 + 2300;
-        notice.Value = message;
+        notice.Value = true;
     }
 
     private void Submit(Request? request)
     {
         if (request is null || switching || busy || closed)
         {
-            Notify(theme.CancelledLabel);
+            Notify();
             return;
         }
         motion = null;
@@ -210,7 +218,7 @@ internal sealed class LiveSession : IUiSession
             motion = null;
             switching = false;
             busy = false;
-            notice.Value = "";
+            notice.Value = false;
             page.Value = null;
             for (int i = 0; i < controls.Length; i++)
             {
@@ -257,11 +265,11 @@ internal sealed class LiveSession : IUiSession
                     moving = switching;
                 }
                 bool outputRejected = false;
-                string? warning = null;
+                bool warning = false;
                 if (work is not null)
                 {
                     if (Environment.TickCount64 - work.Created > 1500)
-                        warning = theme.CancelledLabel;
+                        warning = true;
                     else
                     {
                         try
@@ -281,7 +289,7 @@ internal sealed class LiveSession : IUiSession
                                 if (!writeFailed)
                                     logger.Warning("Audio adjustment failed ({ErrorType})", ex.GetType().Name);
                                 writeFailed = true;
-                                warning = theme.FailedLabel;
+                                warning = true;
                             }
                         }
                     }
@@ -306,8 +314,8 @@ internal sealed class LiveSession : IUiSession
                     if (!switching && pending is null)
                     {
                         long now = Environment.TickCount64;
-                        if (warning is not null) Notify(warning);
-                        else if (now >= noticeUntil && notice.Value.Length > 0) notice.Value = "";
+                        if (warning) Notify();
+                        else if (now >= noticeUntil && notice.Value) notice.Value = false;
                         if (previous is null || !next.SameAs(previous))
                         {
                             page.Value = next;
@@ -363,7 +371,7 @@ internal sealed class LiveSession : IUiSession
     private string PageMark()
     {
         var p = page.Value;
-        if (p is { Offline: true } || notice.Value.Length > 0) return theme.SideWarning;
+        if (p is { Offline: true } || notice.Value) return theme.SideWarning;
         return p is { Count: > 1 } && theme.SideShowCount
             ? FormattableString.Invariant($"{p.Number}/{p.Count}") : "";
     }
@@ -407,7 +415,7 @@ internal sealed class LiveSession : IUiSession
                     {
                         Key = "page-mark", Text = UiText.From(PageMark), MaxLines = 1,
                         Size = theme.SideCountSize, Align = theme.SideAlign,
-                        Color = UiValue.From(() => page.Value is { Offline: true } || notice.Value.Length > 0
+                        Color = UiValue.From(() => page.Value is { Offline: true } || notice.Value
                             ? theme.SideWarningColor : theme.Inactive)
                     },
                     Navigate("next", theme.Next, 1)
@@ -421,18 +429,19 @@ internal sealed class LiveSession : IUiSession
         string key = "channel-" + i.ToString(CultureInfo.InvariantCulture);
         string accent = theme.Palette[i % theme.Palette.Length];
         Reading? Current() => page.Value?.Slots[i];
-        string Name()
+        UiText Name()
         {
             var c = Current();
             if (c is null) return theme.EmptyLabel;
             if (theme.ShowLevelOnDrag && preview[i].Value is { Dragging: true })
                 return Percent();
-            return c.Name + (c.Held ? theme.HeldSuffix : "");
+            return PanelText.Name(c.Name, c.Held, theme);
         }
-        string Percent() => Current() is { } c ? (preview[i].Value?.Percent ?? c.Percent).ToString(CultureInfo.InvariantCulture) + theme.LevelSuffix : "";
-        UiTextRun Caption(string id, double size, Func<string> text, string? align = null) => new()
+        int Level() => preview[i].Value?.Percent ?? Current()?.Percent ?? 0;
+        string Percent() => Current() is null ? "" : Level().ToString(CultureInfo.InvariantCulture) + theme.LevelSuffix;
+        UiTextRun Caption(string id, double size, Func<UiText> text, string? align = null) => new()
         {
-            Key = key + id, Text = UiText.From(text), Size = size, Align = align ?? theme.TextAlign, MaxLines = 1,
+            Key = key + id, Text = UiText.Optional(text), Size = size, Align = align ?? theme.TextAlign, MaxLines = 1,
             Color = UiValue.From(() => Current() is null ? theme.Inactive : theme.Text)
         };
         var nodes = new Dictionary<string, UiElement>(StringComparer.Ordinal);
@@ -452,27 +461,18 @@ internal sealed class LiveSession : IUiSession
         }
         if (theme.ShowName) nodes.Add("name", Caption("-name", theme.NameSize, Name, theme.NameAlign));
         bool combined = theme.LevelInStatus && theme.ShowLevel && theme.ShowStatus;
-        if (theme.ShowLevel && !combined) nodes.Add("level", Caption("-percent", theme.LevelSize, Percent));
-        string StatusText()
+        if (theme.ShowLevel && !combined) nodes.Add("level", Caption("-percent", theme.LevelSize, () => Percent()));
+        UiText StatusText()
         {
             var c = Current();
             if (c is null) return theme.EmptyLabel;
-            string label = c.Status switch
-            {
-                SoundState.On => theme.OnLabel,
-                SoundState.Mixed => theme.MixedLabel,
-                SoundState.Muted => theme.MutedLabel,
-                _ => theme.EmptyLabel
-            };
-            if (!combined) return label;
-            string level = Percent();
-            return string.IsNullOrWhiteSpace(label) ? level : level + theme.StatusSeparator + label;
+            return PanelText.Status(c.Status, combined ? Percent() : null, theme);
         }
         nodes.Add("slider", new UiSlider
         {
             Key = key + "-level", Fill = true, Direction = UiComponentDirections.Vertical,
             Thickness = theme.TrackWidth, Interaction = UiComponentSliderInteractions.Relative,
-            Level = UiValue.From(() => (preview[i].Value?.Percent ?? Current()?.Percent ?? 0) / 100d),
+            Level = UiValue.From(() => Level() / 100d),
             Events =
             [
                 UiEventHandler.On(UiComponentEvents.Adjust, data => { Slide(i, data, false); }),
@@ -485,7 +485,9 @@ internal sealed class LiveSession : IUiSession
             nodes.Add("status", new UiButton
             {
                 Key = key + "-status", MainSize = theme.StatusHeight,
-                Direction = UiComponentDirections.Vertical,
+                Direction = speakers is null ? UiComponentDirections.Vertical : UiComponentDirections.Horizontal,
+                Align = speakers is null ? UiComponentAlignments.Stretch : UiComponentAlignments.Center,
+                Gap = speakers is null ? 0d : theme.StatusIconGap,
                 Justify = combined ? theme.CombinedAlign : theme.ButtonAlign,
                 Events = [UiEventHandler.On(UiComponentEvents.Press, () =>
                 {
@@ -497,10 +499,11 @@ internal sealed class LiveSession : IUiSession
                     SoundState.On => theme.On, SoundState.Mixed => theme.Mixed,
                     SoundState.Muted => theme.Muted, _ => theme.Empty
                 }),
-                Children = [new UiTextRun
+                Children = speakers?.Content(key, theme, () => Current()?.Status, Level, Percent, combined)
+                    ?? [new UiTextRun
                 {
                     Key = key + "-state", MaxLines = 1,
-                    Size = theme.StatusSize, Text = UiText.From(StatusText),
+                    Size = theme.StatusSize, Text = UiText.Optional(StatusText),
                     Align = combined ? theme.CombinedAlign : theme.TextAlign,
                     Color = UiValue.From(() => Current() is null ? theme.Inactive : theme.Text)
                 }]

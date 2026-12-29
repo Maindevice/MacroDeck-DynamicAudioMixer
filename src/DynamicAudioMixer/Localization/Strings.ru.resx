@@ -1,0 +1,107 @@
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Mixer.Title">
+    <value>Dynamic Audio Mixer</value>
+  </data>
+  <data name="Mixer.Description">
+    <value>Громкость приложений и отключение звука</value>
+  </data>
+  <data name="Filter.Title">
+    <value>Настройки микшера</value>
+  </data>
+  <data name="Filter.Mode">
+    <value>Фильтр приложений</value>
+  </data>
+  <data name="Filter.Help">
+    <value>Числа в пустых полях показывают текущие значения. Изменять их необязательно. Фильтр действует на всех выходах.</value>
+  </data>
+  <data name="Filter.Deny">
+    <value>Чёрный список · скрыть отмеченные</value>
+  </data>
+  <data name="Filter.Allow">
+    <value>Белый список · показать только отмеченные</value>
+  </data>
+  <data name="Filter.Off">
+    <value>Показывать все · сохранить оба списка</value>
+  </data>
+  <data name="Filter.DenyTitle">
+    <value>Отметь приложения, которые нужно скрыть</value>
+  </data>
+  <data name="Filter.AllowTitle">
+    <value>Отметь приложения, которые нужно показывать</value>
+  </data>
+  <data name="Filter.DenyHint">
+    <value>Отмеченные приложения скроются на всех выходах. Здесь видны аудиосессии текущего выхода и имена из обоих списков. Сними отметку, чтобы вернуть приложение.</value>
+  </data>
+  <data name="Filter.AllowHint">
+    <value>В микшере останутся только отмеченные приложения. Здесь видны аудиосессии текущего выхода и имена из обоих списков. Выбери хотя бы одно приложение.</value>
+  </data>
+  <data name="Filter.Add">
+    <value>Добавить по имени процесса через точку с запятой</value>
+  </data>
+  <data name="Filter.BadMode">
+    <value>Выбери режим фильтра.</value>
+  </data>
+  <data name="Filter.BadValue">
+    <value>Не удалось прочитать отметку. Открой настройки заново.</value>
+  </data>
+  <data name="Filter.BadName">
+    <value>Введи имена процессов без путей и масок. Можно с расширением .exe.</value>
+  </data>
+  <data name="Filter.EmptyAllow">
+    <value>Пустой белый список скроет все каналы. Отметь хотя бы одно приложение или введи его имя.</value>
+  </data>
+  <data name="Filter.Channels">
+    <value>Каналов на странице (1–12)</value>
+  </data>
+  <data name="Filter.Hold">
+    <value>Сколько секунд оставлять канал после паузы (0–3600)</value>
+  </data>
+  <data name="Filter.Poll">
+    <value>Интервал обновления в миллисекундах (100–10000)</value>
+  </data>
+  <data name="Filter.Live">
+    <value>Менять громкость во время перетаскивания</value>
+  </data>
+  <data name="Filter.Names">
+    <value>Показывать названия приложений</value>
+  </data>
+  <data name="Filter.Drag">
+    <value>При перетаскивании показывать процент вместо названия приложения</value>
+  </data>
+  <data name="Filter.InvalidChannels">
+    <value>Укажи целое число каналов от 1 до 12.</value>
+  </data>
+  <data name="Filter.InvalidHold">
+    <value>Укажи время в секундах от 0 до 3600.</value>
+  </data>
+  <data name="Filter.InvalidPoll">
+    <value>Укажи интервал от 100 до 10000 мс.</value>
+  </data>
+  <data name="Panel.Held">
+    <value>{app} · пауза</value>
+  </data>
+  <data name="Panel.On">
+    <value>ВКЛ</value>
+  </data>
+  <data name="Panel.Muted">
+    <value>МУТ</value>
+  </data>
+  <data name="Panel.Mixed">
+    <value>СМЕШ.</value>
+  </data>
+  <data name="Panel.LevelAndStatus">
+    <value>{level}{separator}{status}</value>
+  </data>
+</root>

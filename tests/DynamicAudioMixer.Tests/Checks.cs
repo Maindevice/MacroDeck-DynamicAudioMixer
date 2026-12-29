@@ -1,3 +1,9 @@
+using MacroDeck.Ui.Components;
+using MacroDeck.Ui.Model.Resources;
+using MacroDeck.Ui.Model.Surfaces;
+using MacroDeck.Ui.Runtime;
+using MacroDeck.Localization;
+using MacroDeck.Ui.Dsl;
 using DynamicAudioMixer;
 using DynamicAudioMixer.Audio;
 using DynamicAudioMixer.Icons;
@@ -72,6 +78,40 @@ Check(Rejects<InvalidDataException>(() => MixerRules.Decode(
 Check(!MixerRules.TryManual("folder/file.exe", out _), "reject paths");
 var defaults = MixerPreferences.DefaultValues();
 Check(defaults.Channels is >= 1 and <= 12 && defaults.Poll is >= 100 and <= 10000, "read settings and theme");
+var catalog = Strings.LocalizationCatalog;
+var registry = new LocalizationCatalogRegistry();
+registry.Register(catalog);
+var resolver = new LocalizationResolver(registry);
+Check(catalog.KeysOf("en").Count > 0 && catalog.KeysOf("en").ToHashSet(StringComparer.Ordinal)
+    .SetEquals(catalog.KeysOf("ru")), "matching English and Russian catalogs");
+Check(resolver.Resolve(Strings.Filter.Title(), "en-US") == "Mixer settings" &&
+    resolver.Resolve(Strings.Filter.Title(), "ru-RU") == "Настройки микшера", "regional languages");
+Check(resolver.Resolve(Strings.Filter.Title(), "de-DE") == "Mixer settings", "English fallback");
+string Display(UiText text, string culture)
+{
+    if (!text.TryEvaluate(out var value)) throw new InvalidOperationException("Missing UI text.");
+    return resolver.Resolve(value, culture) ?? throw new InvalidOperationException("Unresolved UI text.");
+}
+
+var theme = MixerOptions.Theme() with
+{
+    OnLabel = "@auto", MutedLabel = "@auto", MixedLabel = "@auto", HeldSuffix = "@auto",
+    StatusSeparator = " · "
+};
+var held = UiText.Optional(() => PanelText.Name("Player", true, theme));
+Check(Display(held, "ru") == "Player · пауза" && Display(held, "en") == "Player · paused", "shared paused caption");
+var sound = SoundState.Muted;
+var status = UiText.Optional(() => PanelText.Status(sound, "42%", theme));
+Check(Display(status, "ru-RU") == "42% · МУТ" && Display(status, "en-US") == "42% · MUTE", "localized mute");
+sound = SoundState.On;
+Check(Display(status, "ru") == "42% · ВКЛ" && Display(status, "en") == "42% · ON", "localized live state");
+sound = SoundState.Mixed;
+Check(Display(status, "ru") == "42% · СМЕШ." && Display(status, "en") == "42% · MIX", "mixed sessions");
+Check(Display(PanelText.Status(sound, null, theme), "en") == "MIX", "status without level");
+var custom = theme with { MixedLabel = "X", HeldSuffix = " ~", StatusSeparator = " | " };
+Check(Display(PanelText.Status(sound, "50%", custom), "ru") == "50% | X" &&
+    Display(PanelText.Name("Player", true, custom), "en") == "Player ~", "literal theme overrides");
+Check(Display(PanelText.Status(sound, "50%", theme with { MixedLabel = "" }), "en") == "50%", "level only");
 var icons = new AppIconCache(new FakeIcons(), [], capacity: 2, budget: 4);
 icons.Get("a");
 icons.Get("a");
@@ -84,6 +124,64 @@ Check(plugin.Actions.Count == 0 && plugin.ProviderName == "Dynamic Audio Mixer",
 await plugin.ShutdownAsync();
 if (OperatingSystem.IsWindowsVersionAtLeast(6, 1))
 {
+    var resources = new List<UiResource>();
+    Task<UiResource> RegisterIcon(string id, byte[] data, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!data.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+            throw new InvalidDataException("Invalid PNG header.");
+        var resource = new UiResource
+        {
+            ResourceId = id, MediaType = "image/png",
+            ContentHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)),
+            ByteLength = data.Length
+        };
+        resources.Add(resource);
+        return Task.FromResult(resource);
+    }
+
+    var speaker = await SpeakerIcons.LoadAsync(RegisterIcon, logger, CancellationToken.None)
+        ?? throw new InvalidOperationException("No speaker artwork.");
+    Check(resources.Count == 6 && resources.Select(r => r.ContentHash).Distinct().Count() == 6, "six speaker images");
+    Check(SpeakerIcons.Select(SoundState.On, 0) == SpeakerMark.Silent &&
+        SpeakerIcons.Select(SoundState.Muted, 0) == SpeakerMark.Muted &&
+        SpeakerIcons.Select(SoundState.Mixed, 0) == SpeakerMark.Mixed, "zero volume differs from mute and mixed");
+    Check(SpeakerIcons.Select(SoundState.On, 1) == SpeakerMark.Low &&
+        SpeakerIcons.Select(SoundState.On, 33) == SpeakerMark.Low &&
+        SpeakerIcons.Select(SoundState.On, 34) == SpeakerMark.Medium &&
+        SpeakerIcons.Select(SoundState.On, 66) == SpeakerMark.Medium &&
+        SpeakerIcons.Select(SoundState.On, 67) == SpeakerMark.High &&
+        SpeakerIcons.Select(SoundState.On, 100) == SpeakerMark.High, "speaker level boundaries");
+    var statusFlag = new UiState<SoundState?>(SoundState.On);
+    var volume = new UiState<int>(40);
+    var surface = new UiSurface { Kind = UiSurfaceKinds.Folder, SessionMode = UiSessionModes.Shared };
+    UiView TestButton(bool combined) => new(surface, new UiButton
+    {
+        Key = "test-button", Direction = UiComponentDirections.Horizontal, Align = UiComponentAlignments.Center,
+        Children = speaker.Content("test", theme, () => statusFlag.Value, () => volume.Value,
+            () => FormattableString.Invariant($"{volume.Value}%"), combined)
+    });
+    using var button = TestButton(true);
+    string ButtonTree() => string.Join(" ", button.Tree.Root.Children.SelectMany(node =>
+        node.Properties.Values.Select(value => value.GetRawText())));
+    Check(ButtonTree().Contains(resources[(int)SpeakerMark.Medium].ResourceId, StringComparison.Ordinal) &&
+        ButtonTree().Contains("40%", StringComparison.Ordinal), "active button icon and level");
+    volume.Value = 70;
+    Check(ButtonTree().Contains(resources[(int)SpeakerMark.High].ResourceId, StringComparison.Ordinal) &&
+        ButtonTree().Contains("70%", StringComparison.Ordinal), "slider preview updates both values");
+    statusFlag.Value = SoundState.Muted;
+    Check(ButtonTree().Contains(resources[(int)SpeakerMark.Muted].ResourceId, StringComparison.Ordinal) &&
+        ButtonTree().Contains("70%", StringComparison.Ordinal), "mute preserves level");
+    statusFlag.Value = null;
+    Check(button.Tree.Root.Children.Count == 1 && !ButtonTree().Contains("volume-", StringComparison.Ordinal),
+        "empty slot leaves only the placeholder");
+    statusFlag.Value = SoundState.Mixed;
+    Check(ButtonTree().Contains(resources[(int)SpeakerMark.Mixed].ResourceId, StringComparison.Ordinal)
+        && resources.Count == 6, "mixed state reuses registered artwork");
+    using var single = TestButton(false);
+    Check(single.Tree.Root.Children.Count == 1, "icon only when level is separate");
+    Check(await SpeakerIcons.LoadAsync((_, _, _) => Task.FromException<UiResource>(
+        new InvalidOperationException("test")), logger, CancellationToken.None) is null, "text fallback on registration failure");
     await using var activity = new MixerActivity(logger);
     Check(!activity.ShouldPause(MixerVisibility.Away) && !activity.ShouldPause(MixerVisibility.Visible) &&
         activity.ShouldPause(MixerVisibility.Away) && !activity.ShouldPause(MixerVisibility.Visible),
